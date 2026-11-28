@@ -467,8 +467,7 @@ async function initCam(){
   if (stream && stream.active && stream.getVideoTracks().every(t => t.readyState === 'live')){ $('cam').play().catch(()=>{}); return; }
   // некоторые встроенные браузеры молча не показывают запрос камеры — не висим, а говорим, что делать
   stream = await Promise.race([
-    navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:480}, height:{ideal:360}, frameRate:{ideal:24, max:30}}, audio:false})
-      .catch(e => e && /Overconstrained|NotReadable|NotFound|Constraint/.test(e.name) ? navigator.mediaDevices.getUserMedia({video:true, audio:false}) : Promise.reject(e)),   // Android: часть камер не любит ограничения — повтор с простыми
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:480}, height:{ideal:360}, frameRate:{ideal:24, max:30}}, audio:false}),
     new Promise((_, no) => setTimeout(() => no(new Error('Камера не включилась. Нажми «Разрешить», а если запроса нет — открой ссылку в Safari или Chrome')), 15000))
   ]);
   $('cam').srcObject = stream;
@@ -1934,7 +1933,6 @@ $('akSave').onclick = async () => {
 function camHelp(e){
   const n = e && e.name, ua = navigator.userAgent;
   if (n === 'NotAllowedError' || n === 'SecurityError'){
-    if ((window.Telegram && Telegram.WebApp && Telegram.WebApp.initData || /Telegram/i.test(ua)) && ANDROID) return 'Телеграм не дал камеру. Разреши её: Настройки телефона → Приложения → Telegram → Разрешения → Камера → Разрешить, вернись и нажми ещё раз. Или нажми «Открыть в браузере» ниже';
     if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData || /Telegram/i.test(ua)) return 'Телеграм не дал камеру. Нажми «Открыть в браузере» ниже и разреши камеру там';
     if (IOS) return 'Камера запрещена. Нажми «аА» слева в адресной строке → Настройки веб‑сайта → Камера → Разрешить, и обнови страницу';
     return 'Камера запрещена. Нажми 🔒 слева от адреса → Разрешения → Камера → Разрешить, и обнови страницу';
