@@ -264,7 +264,7 @@
     <span class="livepill" id="livePill" style="visibility:hidden">LIVE</span>
     <span class="viewers">👁 <span id="viewers">1</span></span>
   </div>
-  <div id="sideBtns"><button id="btnMk" class="mkbtn" aria-label="Маски">🎭</button><button id="btnRec" class="mkbtn" aria-label="Запись" style="display:none">⏺</button></div>
+  <div id="sideBtns"><button id="btnSnd" class="mkbtn" aria-label="Звук соперников">🔊</button><button id="btnMk" class="mkbtn" aria-label="Маски">🎭</button><button id="btnRec" class="mkbtn" aria-label="Запись" style="display:none">⏺</button></div>
   <div class="hud">
     <div id="clock">0:00.0</div>
     <div id="status">Загружаю распознавание…</div>
@@ -883,6 +883,9 @@ function buildMaskBar(){
 function openSheet(){ $('mkSheet').classList.add('on'); const on = $('mkRow').querySelector('.mk.on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'}); }
 function closeSheet(){ $('mkSheet').classList.remove('on'); }
 buildMaskBar();
+let sndOff = false; try { sndOff = localStorage.getItem('ulybka_snd_off') === '1'; } catch(e){}
+$('btnSnd').onclick = () => { sndOff = !sndOff; try { localStorage.setItem('ulybka_snd_off', sndOff ? '1' : '0'); } catch(e){} sndUi(); for (const t of document.querySelectorAll('.tile:not([data-id="me"])')) applyAudio(t); toast(sndOff ? '🔇 Звук соперников выключен' : '🔊 Звук включён'); };
+sndUi();
 $('btnMk').onclick = () => $('mkSheet').classList.contains('on') ? closeSheet() : openSheet();
 $('mkClose').onclick = closeSheet;
 
@@ -942,9 +945,11 @@ setInterval(() => {
   if (micOn && myDb > -45){ duckStat.talk++; if (ducked) duckStat.cut++; }
   duckDb = ducked ? DUCK_DB : 0; duckMin = Math.min(duckMin, duckDb);
 }, 25);
+// общий выключатель звука соперников (Гео 28.11: «кнопка выключить звук — мы рядом сидим через случайную игру»)
+function sndUi(){ const b = $('btnSnd'); if (!b) return; b.textContent = sndOff ? '🔇' : '🔊'; b.style.background = sndOff ? '#e11' : ''; b.setAttribute('aria-label', sndOff ? 'Звук выключен — включить' : 'Выключить звук соперников'); }
 function applyAudio(t){
   const v = t.querySelector('video'), b = t.querySelector('.mic');
-  v.muted = GHOST || !voice || !!t.dataset.mute; v.volume = VOICE_VOL;
+  v.muted = GHOST || !voice || !!t.dataset.mute || sndOff; v.volume = VOICE_VOL;
   t.classList.toggle('muted', !!t.dataset.mute); const na = t.querySelector('.na'); if (na) na.textContent = t.dataset.mute ? '🔇 выключен тобой' : '🔇 нет звука';
   if (!v.muted) v.play().catch(() => {});
   b.textContent = t.dataset.mute ? '🔇' : '🔊';
