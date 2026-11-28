@@ -239,7 +239,8 @@
   <p id="lobbyHint"></p>
   <div class="row"><button class="grad" id="btnInvite">📲 Пригласить</button><button class="sec" id="btnCopy" style="max-width:150px">📋 Код</button></div>
   <div id="invBox" style="display:none"><p class="invt">Позвать в эту комнату — без кода</p><div id="frList"></div><button class="grad" id="btnLink">📨 Отправить ссылку в чат Телеграма</button><p class="invt" id="invNote">Друг нажмёт ссылку → «Запустить» → «Присоединиться» — и он здесь</p></div>
-  <div class="modes" id="modes" style="display:none"><button class="sec on" id="mNear">🤝 Рядом</button><button class="sec" id="mFar">🌍 Дистанционно</button></div>
+  <div class="modes" id="modes" style="display:none"><button class="sec on" id="mNear">🤝 Рядом</button><button class="sec" id="mFar">🌍 Дистанционно</button><button class="sec" id="mElim">🏁 На вылет</button></div>
+  <p id="elimHint" style="display:none;color:#ffd21f;font-weight:700">🏁 На вылет: кто улыбнулся — выбывает, играем до последнего</p>
   <p id="modeHint">Режим: 🤝 рядом — без голоса</p>
   <div class="pvwrap"><video id="pv" playsinline muted autoplay></video><video id="pvMask" playsinline muted autoplay style="display:none"></video></div>
   <button class="sec" id="btnMic"></button>
@@ -672,7 +673,10 @@ function pub(k, msg, qos){
 }
 function toHost(msg){ pub('h', msg); }
 function broadcast(msg){ pub('all', msg); handle(msg); }
-function sendLobby(){ broadcast({type:'lobby', players: lobbyList(), ph: phase, voice}); }
+// режим «На вылет» в комнате (Гео 28.11): решает ведущий, гостям приходит в lobby; движок — как у случайной игры (randSmile/rout/rfinal)
+let elim = false;
+function elimUi(){ $('mElim').classList.toggle('on', elim); $('mElim').textContent = elim ? '🏁 На вылет ✓' : '🏁 На вылет'; $('elimHint').style.display = elim && !randomMode ? 'block' : 'none'; }
+function sendLobby(){ broadcast({type:'lobby', players: lobbyList(), ph: phase, voice, elim}); }
 function lobbyList(){ return [...players.entries()].map(([id, p]) => ({id, name: p.name, avatar: p.avatar || '', ready: !!p.ready, loss: p.loss || 0, v: !!p.v})); }
 function route(k, m){
   if (!m.from || m.from === myId) return;
@@ -1335,7 +1339,7 @@ function hostGotClip(id, clip){
   if (loserTaken && loserId === id) broadcast({type:'lclip', id, clip: ok});
 }
 function hostGotSmile(id, name, photo, at, why, clip){
-  if (randomMode){ randSmile(id, name, photo, at, why); return; }
+  if (randomMode || elim){ randSmile(id, name, photo, at, why); return; }
   if (loserTaken || phase !== 'run') return;
   if (typeof photo !== 'string' || !photo.startsWith('data:image/jpeg')) photo = '';
   if (typeof at !== 'number' || !isFinite(at)) at = clk();
@@ -1373,6 +1377,7 @@ function handle(msg){
     syncCalls();
     hostPh = msg.ph;
     if (!isHost && !!msg.voice !== voice) setVoice(!!msg.voice);
+    if (!isHost && !!msg.elim !== elim){ elim = !!msg.elim; elimUi(); }
     if (!isHost && $('lobby').classList.contains('on')) spectate();
   }
   if (msg.type === 'start' && phase === 'idle') startRound();
@@ -2163,6 +2168,7 @@ let joinBusy = false;
 $('btnJoin').onclick = async () => { if (joinBusy) return; joinBusy = true; try { await guard(joinRoom)(); } finally { joinBusy = false; } };
 $('mNear').onclick = () => { unlockAudio(); if (voice){ setVoice(false); sendLobby(); } };
 $('mFar').onclick = () => { unlockAudio(); if (!voice){ setVoice(true); sendLobby(); } };
+$('mElim').onclick = () => { unlockAudio(); if (!isHost || phase !== 'idle') return; elim = !elim; elimUi(); sendLobby(); };
 $('btnMic').onclick = toggleMic; $('meMic').onclick = toggleMic;
 // Телеграм не дал камеру — открываем ту же комнату в обычном браузере
 $('btnBrowser').onclick = () => {
